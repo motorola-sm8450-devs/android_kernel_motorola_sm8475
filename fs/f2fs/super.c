@@ -27,6 +27,7 @@
 #include <linux/part_stat.h>
 #include <linux/zstd.h>
 #include <linux/lz4.h>
+#include <linux/of.h>
 
 #include "f2fs.h"
 #include "node.h"
@@ -616,6 +617,13 @@ static int f2fs_set_zstd_level(struct f2fs_sb_info *sbi, const char *str)
 #endif
 #endif
 
+static inline bool is_moto_hiphi(void)
+{
+	return of_machine_is_compatible("moto,hiphi") ||
+	       of_machine_is_compatible("moto,hiphic") ||
+	       of_machine_is_compatible("moto,hiphid");
+}
+
 static int parse_options(struct super_block *sb, char *options, bool is_remount)
 {
 	struct f2fs_sb_info *sbi = F2FS_SB(sb);
@@ -960,11 +968,17 @@ static int parse_options(struct super_block *sb, char *options, bool is_remount)
 			if (!name)
 				return -ENOMEM;
 			if (!strcmp(name, "user-based")) {
-				F2FS_OPTION(sbi).whint_mode = WHINT_MODE_USER;
+				if (is_moto_hiphi())
+					F2FS_OPTION(sbi).whint_mode = WHINT_MODE_OFF;
+				else
+					F2FS_OPTION(sbi).whint_mode = WHINT_MODE_USER;
 			} else if (!strcmp(name, "off")) {
 				F2FS_OPTION(sbi).whint_mode = WHINT_MODE_OFF;
 			} else if (!strcmp(name, "fs-based")) {
-				F2FS_OPTION(sbi).whint_mode = WHINT_MODE_FS;
+				if (is_moto_hiphi())
+					F2FS_OPTION(sbi).whint_mode = WHINT_MODE_OFF;
+				else
+					F2FS_OPTION(sbi).whint_mode = WHINT_MODE_FS;
 			} else {
 				kfree(name);
 				return -EINVAL;
